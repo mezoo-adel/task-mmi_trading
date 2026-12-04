@@ -5,6 +5,7 @@ import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileCo
 import DeleteUser from '@/components/DeleteUser.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import ProfilePictureForm from '@/components/ProfilePictureForm.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -85,6 +86,8 @@ const user = computed(() => page.props.auth.user);
             </div>
         </Form>
     </div>
+
+    <ProfilePictureForm :user="user" />
 
     <DeleteUser />
 </template>

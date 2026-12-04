@@ -47,18 +47,30 @@ const mediaQuery = () => {
     return window.matchMedia('(prefers-color-scheme: dark)');
 };
 
-const getStoredAppearance = () => {
+const appearances: readonly Appearance[] = ['light', 'dark', 'system'];
+
+const resolveAppearance = (): Appearance => {
     if (typeof window === 'undefined') {
-        return null;
+        return 'dark';
     }
 
-    return localStorage.getItem('appearance') as Appearance | null;
+    const stored = localStorage.getItem('appearance');
+
+    if (stored && appearances.includes(stored as Appearance)) {
+        return stored as Appearance;
+    }
+
+    const rendered = document.documentElement.dataset.appearance;
+
+    if (rendered && appearances.includes(rendered as Appearance)) {
+        return rendered as Appearance;
+    }
+
+    return 'dark';
 };
 
 const handleSystemThemeChange = () => {
-    const currentAppearance = getStoredAppearance();
-
-    updateTheme(currentAppearance || 'system');
+    updateTheme(resolveAppearance());
 };
 
 export function initializeTheme(): void {
@@ -66,25 +78,18 @@ export function initializeTheme(): void {
         return;
     }
 
-    // Initialize theme from saved preference or default to system...
-    const savedAppearance = getStoredAppearance();
-    updateTheme(savedAppearance || 'system');
+    // Initialize theme from the resolved saved, server-rendered, or default preference...
+    updateTheme(resolveAppearance());
 
     // Set up system theme change listener...
     mediaQuery()?.addEventListener('change', handleSystemThemeChange);
 }
 
-const appearance = ref<Appearance>('system');
+const appearance = ref<Appearance>('dark');
 
 export function useAppearance(): UseAppearanceReturn {
     onMounted(() => {
-        const savedAppearance = localStorage.getItem(
-            'appearance',
-        ) as Appearance | null;
-
-        if (savedAppearance) {
-            appearance.value = savedAppearance;
-        }
+        appearance.value = resolveAppearance();
     });
 
     function updateAppearance(value: Appearance) {

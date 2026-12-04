@@ -7,6 +7,8 @@ use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\WorkOS\Http\Requests\AuthKitAccountDeletionRequest;
@@ -42,7 +44,19 @@ class ProfileController extends Controller
     public function destroy(AuthKitAccountDeletionRequest $request): SymfonyRedirectResponse
     {
         return $request->delete(
-            using: fn (User $user) => $user->delete(),
+            using: function (User $user): void {
+                $avatarPath = null;
+
+                DB::transaction(function () use ($user, &$avatarPath): void {
+                    $locked = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+                    $avatarPath = $locked->avatar_path;
+                    $locked->delete();
+                });
+
+                if (is_string($avatarPath) && $avatarPath !== '') {
+                    Storage::disk('avatars')->delete($avatarPath);
+                }
+            },
         );
     }
 }

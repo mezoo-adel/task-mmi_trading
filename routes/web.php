@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\MinerController;
 use Illuminate\Support\Facades\Route;
 use Laravel\WorkOS\Http\Middleware\ValidateSessionWithWorkOS;
 
@@ -9,7 +10,13 @@ Route::middleware([
     'auth',
     ValidateSessionWithWorkOS::class,
 ])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::get('dashboard', [MinerController::class, 'index'])->name('dashboard');
+
+    Route::post('miners', [MinerController::class, 'store'])->name('miners.store');
+    Route::patch('miners/{miner}/pool', [MinerController::class, 'updatePool'])
+        ->whereNumber('miner')
+        ->middleware('throttle:pool-update')
+        ->name('miners.pool.update');
 });
 
 require __DIR__.'/settings.php';
